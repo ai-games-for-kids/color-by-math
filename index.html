@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Color by Math — Solve math problems and color the stained-glass picture using the crayon key!"
+    />
+    <title>Color by Math — Stained-Glass Math Game</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23fff8ea'/><polygon points='50,12 61,38 89,40 67,58 74,86 50,70 26,86 33,58 11,40 39,38' fill='%23f59331' stroke='%23c4620a' stroke-width='5' stroke-linejoin='round'/></svg>"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Patrick+Hand&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="./js/palette.js"></script>
+    <script defer src="./js/mathEngine.js"></script>
+    <script defer src="./js/pictures.js"></script>
+    <script defer src="./js/sound.js"></script>
+    <script defer src="./js/app.js"></script>
+  </head>
+  <body>
+    <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+    <div class="desk-shell">
+      <main class="worksheet-sheet" aria-label="Color by Math Worksheet">
+        <!-- WORKSHEET HEADER -->
+        <header class="worksheet-header">
+          <div class="header-left">
+            <div class="name-row">
+              <label for="player-name-input" class="name-label">Name:</label>
+              <input
+                id="player-name-input"
+                class="name-input"
+                type="text"
+                maxlength="24"
+                placeholder="Your Name"
+                value=""
+                autocomplete="off"
+                aria-label="Student name"
+              />
+              <!-- Hand-drawn orange star matching the worksheet -->
+              <svg
+                class="homework-star"
+                viewBox="0 0 64 64"
+                width="38"
+                height="38"
+                aria-hidden="true"
+              >
+                <path
+                  d="M31 6 L39 24 L58 25 L43 37 L49 56 L32 45 L15 56 L21 37 L6 25 L25 24 Z"
+                  fill="none"
+                  stroke="#f59331"
+                  stroke-width="4.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M31 11 L37 25 L52 26 L40 36 L45 50 L32 41 L19 50 L24 36 L12 26 L27 25 Z"
+                  fill="#f59331"
+                  fill-opacity="0.22"
+                />
+              </svg>
+              <span class="app-title-pill">Color by Math</span>
+            </div>
+            <p id="worksheet-prompt" class="worksheet-prompt">
+              Write the answer for each problem. Then, color according to the key at the bottom!
+            </p>
+          </div>
+
+          <div class="header-actions" role="toolbar" aria-label="Worksheet controls">
+            <button
+              type="button"
+              id="btn-options"
+              class="tool-btn tool-btn-primary"
+              title="Choose picture or math mode"
+            >
+              <span aria-hidden="true">🎨</span>
+              <span>Pictures &amp; Math</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-toggle-labels"
+              class="tool-btn"
+              aria-pressed="false"
+              title="Show or hide math equations on the picture"
+            >
+              <span aria-hidden="true">👁️</span>
+              <span id="toggle-labels-text">Hide Math</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-sound"
+              class="tool-btn"
+              aria-pressed="false"
+              title="Toggle sound effects"
+            >
+              <span id="sound-icon" aria-hidden="true">🔊</span>
+              <span id="sound-text">Sound</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-save-png"
+              class="tool-btn"
+              title="Download finished artwork as a PNG image"
+            >
+              <span aria-hidden="true">🖼️</span>
+              <span>Save Art</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-reset"
+              class="tool-btn tool-btn-danger"
+              title="Clear all colors and answers"
+            >
+              <span aria-hidden="true">↺</span>
+              <span>Reset</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- MAIN WORKSPACE: PICTURE + SOLVE PANEL -->
+        <section class="workspace-grid" aria-label="Coloring canvas and math solver">
+          <!-- STAINED GLASS SVG CANVAS -->
+          <div class="canvas-card">
+            <div class="canvas-topbar">
+              <div class="picture-badge-group">
+                <span id="badge-picture" class="info-pill">Autumn Turkey</span>
+                <span id="badge-mode" class="info-pill info-pill-soft">Classic Worksheet</span>
+              </div>
+              <div class="progress-wrap" aria-live="polite">
+                <span id="progress-text" class="progress-text">0 / 41 colored</span>
+                <div class="progress-track" aria-hidden="true">
+                  <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="svg-frame">
+              <svg
+                id="artwork-svg"
+                class="artwork-svg"
+                viewBox="0 0 600 600"
+                role="img"
+                aria-labelledby="svg-title"
+              >
+                <title id="svg-title">Interactive Color by Math stained-glass worksheet</title>
+                <defs id="svg-defs"></defs>
+                <rect x="20" y="20" width="560" height="560" fill="#fffdf8" />
+                <g id="svg-regions"></g>
+                <g id="svg-decorations" pointer-events="none"></g>
+                <g id="svg-labels" pointer-events="none"></g>
+                <rect
+                  x="20"
+                  y="20"
+                  width="560"
+                  height="560"
+                  fill="none"
+                  stroke="#2b2119"
+                  stroke-width="4"
+                />
+              </svg>
+            </div>
+          </div>
+
+          <!-- DOCKED SOLVE & HINT PANEL -->
+          <aside class="solver-panel" aria-label="Math solver and play controls">
+            <!-- Play Style Switcher -->
+            <div class="play-style-bar" role="radiogroup" aria-label="Play style">
+              <button
+                type="button"
+                id="style-solve-btn"
+                class="style-tab is-active"
+                role="radio"
+                aria-checked="true"
+                data-style="solve-and-color"
+              >
+                1. Solve &amp; Color
+              </button>
+              <button
+                type="button"
+                id="style-quick-btn"
+                class="style-tab"
+                role="radio"
+                aria-checked="false"
+                data-style="quick-color"
+              >
+                2. Quick Color
+              </button>
+            </div>
+
+            <!-- Dynamic Solver Body -->
+            <div id="solver-body" class="solver-body">
+              <!-- Empty / Prompt State -->
+              <div id="solver-empty" class="solver-empty">
+                <div class="solver-emoji" aria-hidden="true">✏️</div>
+                <h2 class="solver-heading">Tap any space!</h2>
+                <p id="solver-empty-desc" class="solver-copy">
+                  Click a space on the picture to solve its math problem, then pick the matching crayon below.
+                </p>
+                <button type="button" id="btn-next-unsolved" class="primary-action-btn">
+                  Jump to Next Space
+                </button>
+              </div>
+
+              <!-- Active Equation Solver (Solve & Color Mode) -->
+              <div id="solver-active" class="solver-active" hidden>
+                <div id="equation-stage" class="equation-stage">
+                  <div id="equation-display" class="equation-display" aria-live="polite">
+                    <span id="eq-a">7</span>
+                    <span id="eq-op" class="eq-op">+</span>
+                    <span id="eq-b">5</span>
+                    <span class="eq-eq">=</span>
+                    <span id="eq-answer-box" class="eq-answer-box" aria-label="Your answer">?</span>
+                  </div>
+                </div>
+
+                <p id="solver-feedback" class="solver-feedback" role="status" aria-live="polite"></p>
+
+                <!-- Visual Dot-Counting Hint -->
+                <div id="hint-box" class="hint-box" hidden>
+                  <div class="hint-header">
+                    <span id="hint-title" class="hint-title">Count the dots!</span>
+                  </div>
+                  <div id="hint-dots" class="hint-dots" aria-label="Visual counting dots"></div>
+                </div>
+
+                <!-- On-Screen Number Pad (for Solve State) -->
+                <div id="keypad-area" class="keypad-area">
+                  <div class="keypad-grid" role="group" aria-label="Number pad">
+                    <button type="button" class="num-key" data-digit="1">1</button>
+                    <button type="button" class="num-key" data-digit="2">2</button>
+                    <button type="button" class="num-key" data-digit="3">3</button>
+                    <button type="button" class="num-key" data-digit="4">4</button>
+                    <button type="button" class="num-key" data-digit="5">5</button>
+                    <button type="button" class="num-key" data-digit="6">6</button>
+                    <button type="button" class="num-key" data-digit="7">7</button>
+                    <button type="button" class="num-key" data-digit="8">8</button>
+                    <button type="button" class="num-key" data-digit="9">9</button>
+                    <button type="button" class="num-key num-key-util" data-action="backspace" aria-label="Backspace">
+                      ⌫
+                    </button>
+                    <button type="button" class="num-key" data-digit="0">0</button>
+                    <button type="button" class="num-key num-key-check" data-action="check">
+                      Check ✓
+                    </button>
+                  </div>
+
+                  <div class="hint-actions">
+                    <button type="button" id="btn-hint" class="soft-btn">
+                      <span aria-hidden="true">💡</span>
+                      <span>Need a hint?</span>
+                    </button>
+                    <button type="button" id="btn-reveal" class="soft-btn soft-btn-quiet">
+                      Show Answer
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Waiting for Crayon State (Solved, not yet colored) -->
+                <div id="crayon-prompt-area" class="crayon-prompt-area" hidden>
+                  <div class="solved-number-pill">
+                    Answer: <strong id="solved-number-value">12</strong>
+                  </div>
+                  <p class="crayon-prompt-text">
+                    Find <strong id="solved-number-repeat">12</strong> in the crayon key below and tap that crayon to color this space!
+                  </p>
+                  <button type="button" id="btn-jump-next-after-solve" class="soft-btn">
+                    Or solve another space first →
+                  </button>
+                </div>
+              </div>
+
+              <!-- Quick Color Mode Info -->
+              <div id="solver-quick" class="solver-quick" hidden>
+                <div class="solver-emoji" aria-hidden="true">🖍️</div>
+                <h2 class="solver-heading">Quick Color Mode</h2>
+                <p class="solver-copy">
+                  Pick any crayon below, then tap every space on the picture whose math answer belongs to that crayon!
+                </p>
+                <div id="quick-active-crayon" class="quick-active-crayon">
+                  No crayon selected yet — tap one below!
+                </div>
+                <p id="quick-feedback" class="solver-feedback" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+          </aside>
+        </section>
+
+        <!-- COLOR KEY (7 ILLUSTRATED CRAYONS) -->
+        <section class="color-key-section" aria-label="Color Key">
+          <div class="color-key-header">
+            <h2 class="color-key-title">Color Key</h2>
+            <p id="color-key-hint" class="color-key-hint">
+              Tap a crayon to color matching spaces
+            </p>
+          </div>
+          <div id="crayon-tray" class="crayon-tray" role="group" aria-label="Crayons"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- OPTIONS / NEW PICTURE MODAL -->
+    <dialog id="options-dialog" class="modal-dialog" aria-labelledby="options-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="options-title" class="modal-title">Choose Picture &amp; Math</h2>
+          <button
+            type="button"
+            class="modal-close"
+            data-close-dialog="options-dialog"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <div class="option-group">
+            <h3 class="option-label">1. Pick a Picture</h3>
+            <div id="picture-choices" class="choice-grid"></div>
+          </div>
+
+          <div class="option-group">
+            <h3 class="option-label">2. Pick Math Practice</h3>
+            <div id="mode-choices" class="mode-list"></div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="soft-btn" data-close-dialog="options-dialog">Cancel</button>
+          <button type="button" id="btn-apply-options" class="primary-action-btn">
+            Start Picture!
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- RESET CONFIRMATION MODAL -->
+    <dialog id="reset-dialog" class="modal-dialog modal-dialog-sm" aria-labelledby="reset-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="reset-title" class="modal-title">Start Fresh?</h2>
+          <button
+            type="button"
+            class="modal-close"
+            data-close-dialog="reset-dialog"
+            aria-label="Close"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-copy">
+            This will clear all colors and answers on the current picture so you can color it again.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="soft-btn" data-close-dialog="reset-dialog">Keep Coloring</button>
+          <button type="button" id="btn-confirm-reset" class="danger-action-btn">
+            Erase &amp; Start Over
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- CELEBRATION / VICTORY MODAL -->
+    <dialog id="victory-dialog" class="modal-dialog" aria-labelledby="victory-title">
+      <div class="modal-card victory-card">
+        <div class="victory-star-banner" aria-hidden="true">
+          <svg viewBox="0 0 80 80" width="64" height="64">
+            <path
+              d="M40 6 L49 28 L73 30 L55 46 L61 70 L40 57 L19 70 L25 46 L7 30 L31 28 Z"
+              fill="#f7d44c"
+              stroke="#e5801e"
+              stroke-width="4.5"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+        <h2 id="victory-title" class="modal-title victory-title">Amazing job! ★</h2>
+        <p id="victory-subtitle" class="modal-copy">
+          You solved and colored every single space!
+        </p>
+
+        <div id="victory-stats" class="victory-stats"></div>
+
+        <div class="victory-actions">
+          <button type="button" id="btn-victory-admire" class="soft-btn">
+            👁️ Admire Artwork
+          </button>
+          <button type="button" id="btn-victory-save" class="soft-btn">
+            🖼️ Save Art (PNG)
+          </button>
+          <button type="button" id="btn-victory-fresh" class="primary-action-btn">
+            🎲 Play New Math Facts
+          </button>
+          <button type="button" id="btn-victory-other" class="soft-btn">
+            🎨 Try Another Picture
+          </button>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>
